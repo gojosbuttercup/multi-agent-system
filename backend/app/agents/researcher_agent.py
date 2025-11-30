@@ -11,9 +11,17 @@ from app.agents.base_agent import BaseAgent
 class ResearcherAgent(BaseAgent):
     """Agent responsible for researching and gathering information."""
     
-    def __init__(self, llm_provider: str = "openai", model_name: Optional[str] = None):
-        """Initialize researcher agent."""
+    def __init__(self, llm_provider: str = "openai", model_name: Optional[str] = None, use_custom_rag: bool = False):
+        """
+        Initialize researcher agent.
+        
+        Args:
+            llm_provider: LLM provider to use
+            model_name: Specific model name
+            use_custom_rag: Force use of custom RAG data only
+        """
         super().__init__(llm_provider=llm_provider, model_name=model_name, use_rag=True)
+        self.use_custom_rag = use_custom_rag
     
     async def execute(
         self,
@@ -48,6 +56,11 @@ class ResearcherAgent(BaseAgent):
             
             rag_context = self.build_rag_context(rag_results, max_length=6000)
             
+            # If use_custom_rag is True but no RAG data found, warn the user
+            if self.use_custom_rag and not rag_results:
+                self.logger.warning("use_custom_rag is enabled but no RAG data found")
+                rag_context = "⚠️ Custom knowledge base is enabled but no relevant documents were found. Please upload documents to your knowledge base or disable 'Use Custom Knowledge Base' option."
+            
             # Step 2: Analyze task requirements
             self.logger.info("Analyzing task requirements")
             analysis_prompt = self._build_research_prompt(
@@ -55,6 +68,7 @@ class ResearcherAgent(BaseAgent):
                 task_description,
                 task_type,
                 rag_context,
+                use_custom_rag=self.use_custom_rag,
             )
             
             system_message = self._get_system_message()
@@ -122,8 +136,21 @@ Remember: Be thorough but also practical. Focus on helping the user succeed."""
         task_description: str,
         task_type: str,
         rag_context: str,
+        use_custom_rag: bool = False,
     ) -> str:
         """Build the research prompt."""
+        
+        # Add instruction about custom knowledge base restriction if enabled
+        custom_rag_instruction = ""
+        if use_custom_rag:
+            custom_rag_instruction = """
+⚠️ **IMPORTANT: Custom Knowledge Base Mode is ENABLED**
+- You MUST use ONLY the information from the knowledge base provided below
+- DO NOT use any external knowledge or general information you may have
+- If the knowledge base doesn't contain sufficient information, clearly state what's missing
+- Base all your research findings strictly on the provided documents
+"""
+        
         prompt = f"""I need to research and gather information for the following task:
 
 **Task Title:** {task_title}
@@ -132,6 +159,8 @@ Remember: Be thorough but also practical. Focus on helping the user succeed."""
 
 **Task Description:**
 {task_description}
+
+{custom_rag_instruction}
 
 **Available Knowledge Base Information:**
 {rag_context if rag_context else "No specific documents found in the knowledge base."}

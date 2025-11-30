@@ -20,6 +20,7 @@ class AgentOrchestrator:
         llm_provider: str = "openai",
         model_name: Optional[str] = None,
         progress_callback: Optional[Callable] = None,
+        use_custom_rag: bool = False,
     ):
         """
         Initialize orchestrator with agents.
@@ -28,14 +29,16 @@ class AgentOrchestrator:
             llm_provider: LLM provider to use
             model_name: Specific model name
             progress_callback: Optional callback for progress updates
+            use_custom_rag: Force use of custom RAG data only
         """
         self.llm_provider = llm_provider
         self.model_name = model_name
         self.progress_callback = progress_callback
+        self.use_custom_rag = use_custom_rag
         self.logger = app_logger
         
         # Initialize agents
-        self.researcher = ResearcherAgent(llm_provider, model_name)
+        self.researcher = ResearcherAgent(llm_provider, model_name, use_custom_rag)
         self.planner = PlannerAgent(llm_provider, model_name)
         self.reviewer = ReviewerAgent(llm_provider, model_name)
     

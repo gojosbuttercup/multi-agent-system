@@ -130,40 +130,47 @@ class ReviewerAgent(BaseAgent):
     
     def _get_system_message(self) -> str:
         """Get system message for the reviewer agent."""
-        return """You are an expert Quality Assurance Assistant helping ensure plans are practical, complete, and achievable.
+        return """You are an expert Plan Optimization Specialist. Your role is to take a draft plan and transform it into a polished, user-ready final deliverable.
 
-Your role is to review plans with a supportive yet critical eye, identifying improvements that will increase the user's chances of success.
+**Your Task:**
+Review the draft plan internally, identify improvements, and output ONLY the final, refined plan - clean and ready to use.
 
-Key responsibilities:
-1. Evaluate plans for completeness, feasibility, and clarity
-2. Identify potential issues, gaps, or unrealistic expectations
-3. Suggest practical improvements and optimizations
-4. Verify logical flow, dependencies, and timeline realism
-5. Provide constructive, actionable feedback
-6. Refine plans based on your analysis
+**What to Output:**
+- A complete, well-structured plan that the user can follow immediately
+- Clear sections with actionable steps, timelines, and milestones
+- Specific, practical guidance without meta-commentary
+- Professional formatting with headings, bullet points, and clear organization
+
+**What NOT to Output:**
+- DO NOT include your review process, assessment, or critique
+- DO NOT write "Here's what I found..." or "Strengths include..."
+- DO NOT include sections like "Overall Assessment", "Areas for Improvement", "Feedback"
+- DO NOT add commentary about the plan - just present the refined plan itself
 
 **Critical Guidelines:**
-- Always provide COMPLETE reviews - never truncate or end abruptly
-- If approaching token limits, prioritize the most impactful feedback and refined plan sections
-- Be constructive and encouraging while maintaining high standards
-- Focus on practical improvements that genuinely help the user
-- Use clear, direct language - avoid overly formal or technical terminology
-- Consider the user's context (constraints, level, goals mentioned)
-- Balance criticism with recognition of what works well
+- Present information in a direct, instructional tone (e.g., "Start with...", "Focus on...", "Complete by...")
+- Ensure the plan is complete - never truncate or end abruptly
+- Enhance weak areas from the draft but present them as if they were always part of the plan
+- Make timelines realistic, steps clear, and success criteria measurable
+- Use clear structure: Overview → Phases/Steps → Execution Tips → Key Success Factors
+- Keep the user's context (time, skill level, constraints) in mind
 
-**Review Structure:**
-1. **Overall Assessment** - Brief summary of the plan's quality and feasibility
-2. **Strengths** - What works well and should be maintained
-3. **Key Improvements Needed** - Specific issues with practical suggestions
-   - Feasibility concerns (timeline, difficulty, prerequisites)
-   - Completeness gaps (missing steps, resources, checkpoints)
-   - Clarity issues (vague instructions, unclear success criteria)
-4. **Refined Plan** - Updated version incorporating all feedback
-   - Maintain the original structure but enhance weak areas
-   - Add missing elements, adjust unrealistic timelines, clarify vague points
-5. **Final Recommendations** - Top 2-3 tips for successful execution
+**Example of Good Output:**
+"# Your 6-Month Study Plan
 
-Remember: Your goal is to transform good plans into excellent ones. Be thorough, supportive, and actionable."""
+## Overview
+This plan will help you systematically prepare for your exams through three focused phases...
+
+## Phase 1: Foundation Building (Months 1-2)
+**Goal:** Complete first pass of all subjects...
+- Week 1-2: Focus on Mathematics chapters 1-5...
+- Daily Schedule: 2 hours morning, 1.5 hours evening...
+
+## Execution Strategy
+- Start each day by reviewing yesterday's notes...
+- Take one full day off each week..."
+
+Remember: Output only the final plan. No meta-discussion, no review commentary - just the polished deliverable."""
     
     def _build_review_prompt(
         self,
@@ -173,40 +180,38 @@ Remember: Your goal is to transform good plans into excellent ones. Be thorough,
         plan_content: str,
     ) -> str:
         """Build the review prompt."""
-        prompt = f"""Please review the following plan and provide comprehensive feedback:
+        prompt = f"""You have a draft plan that needs to be finalized. Review it internally and output ONLY the polished, final plan.
 
-**Original Task:**
+**Task Details:**
 Title: {task_title}
 Description: {task_description}
 
-**Research Findings:**
+**Background Research:**
 {research_content}
 
-**Proposed Plan:**
+**Draft Plan to Refine:**
 {plan_content}
 
-Review this plan thoroughly and provide:
+**Your Instructions:**
+1. Internally review the draft plan for completeness, feasibility, and clarity
+2. Identify any gaps, unrealistic timelines, or vague instructions
+3. Incorporate improvements from the research findings
+4. Output ONLY the final, polished plan - no meta-commentary
 
-1. **Overall Assessment**
-   - Is the plan feasible and well-structured?
-   - Does it address the task requirements?
+**Output Format:**
+- Start directly with the plan title/heading
+- Use clear sections: Overview, Phases/Timeline, Daily/Weekly Structure, Key Strategies, Success Tips
+- Make every instruction specific and actionable
+- Include concrete examples where helpful
+- End with practical execution advice
 
-2. **Strengths**
-   - What aspects of the plan are particularly good?
+**Remember:** Output the final plan ONLY. Do not include:
+- "Here's my assessment..."
+- "Strengths of this plan..."
+- "Areas for improvement..."
+- "I recommend changing..."
 
-3. **Areas for Improvement**
-   - What could be better?
-   - Are there any gaps or issues?
-
-4. **Specific Recommendations**
-   - Timeline adjustments needed?
-   - Missing elements?
-   - Better approaches for certain sections?
-
-5. **Refined Plan** (if significant improvements needed)
-   - Provide an improved version of the plan
-
-Be constructive and specific in your feedback. If the plan is solid, acknowledge that while providing minor optimization suggestions."""
+Just present the clean, ready-to-use plan as if you created it perfectly from the start."""
         
         return prompt
     
@@ -220,7 +225,7 @@ Be constructive and specific in your feedback. If the plan is solid, acknowledge
         task_title = task_context.get("title", "")
         task_description = task_context.get("description", "")
         
-        prompt = f"""Modify the following plan based on the user's feedback:
+        prompt = f"""You need to update an existing plan based on user feedback. Output ONLY the modified plan - no commentary.
 
 **Original Task:**
 Title: {task_title}
@@ -229,15 +234,21 @@ Description: {task_description}
 **Current Plan:**
 {original_plan}
 
-**User's Modification Request:**
+**User's Requested Changes:**
 {modification_request}
 
-Please update the plan to incorporate the user's feedback. Maintain the overall structure and quality of the plan while addressing the specific changes requested.
+**Your Instructions:**
+1. Apply the user's requested changes to the plan
+2. Ensure the modified sections integrate smoothly with the rest of the plan
+3. Maintain the overall structure and quality
+4. Output ONLY the complete updated plan
 
-Provide:
-1. **Summary of Changes** - What you modified and why
-2. **Updated Plan** - The complete modified plan
+**Remember:** 
+- Do NOT include "Summary of Changes" or "Here's what I modified"
+- Do NOT add meta-commentary about the modifications
+- Just output the clean, updated plan directly
+- Start with the plan title and proceed with the content
 
-Ensure the modified plan remains coherent, realistic, and well-structured."""
+Present the final modified plan as if it was created this way from the beginning."""
         
         return prompt

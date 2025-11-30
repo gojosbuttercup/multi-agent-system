@@ -9,6 +9,7 @@ from app.api.v1 import api_router
 from app.core.config import settings
 from app.core.logging import app_logger
 from app.db import init_db
+from app.db.migrations import run_migrations
 from app.schemas import HealthResponse
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,6 +26,9 @@ async def lifespan(app: FastAPI):
     try:
         init_db()
         app_logger.info("Database initialized successfully")
+        
+        # Run migrations to ensure schema is up to date
+        run_migrations()
     except Exception as e:
         app_logger.error(f"Failed to initialize database: {e}")
     

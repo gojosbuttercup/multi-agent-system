@@ -39,6 +39,7 @@ class TaskCreateRequest(BaseModel):
     task_type: TaskType = Field(..., description="Type of planning task")
     llm_provider: LLMProvider = Field(default=LLMProvider.OPENAI, description="LLM provider to use")
     model_name: Optional[str] = Field(None, description="Specific model name (optional)")
+    use_custom_rag: bool = Field(default=False, description="Force use of custom RAG data only")
     
     class Config:
         json_schema_extra = {
@@ -62,6 +63,7 @@ class TaskResponse(BaseModel):
     status: str
     llm_provider: str
     model_name: str
+    use_custom_rag: bool = False  # Will be converted from int (0/1) to bool
     research_output: Optional[Dict[str, Any]] = None
     plan_output: Optional[Dict[str, Any]] = None
     review_output: Optional[Dict[str, Any]] = None
@@ -70,6 +72,13 @@ class TaskResponse(BaseModel):
     updated_at: datetime
     completed_at: Optional[datetime] = None
     
+    @validator('use_custom_rag', pre=True)
+    def convert_int_to_bool(cls, v):
+        """Convert database int (0/1) to boolean."""
+        if isinstance(v, int):
+            return bool(v)
+        return v
+    
     class Config:
         from_attributes = True
 
@@ -77,11 +86,17 @@ class TaskResponse(BaseModel):
 class TaskModifyRequest(BaseModel):
     """Request schema for modifying a task/plan."""
     modification_request: str = Field(..., min_length=10, description="What changes to make")
+    llm_provider: Optional[LLMProvider] = Field(None, description="LLM provider to use for modification")
+    model_name: Optional[str] = Field(None, description="Specific model name for modification")
+    use_custom_rag: Optional[bool] = Field(None, description="Force use of custom RAG data only")
     
     class Config:
         json_schema_extra = {
             "example": {
-                "modification_request": "Add more focus on object-oriented programming concepts and reduce the time spent on basic syntax."
+                "modification_request": "Add more focus on object-oriented programming concepts and reduce the time spent on basic syntax.",
+                "llm_provider": "gemini",
+                "model_name": "gemini-2.5-pro",
+                "use_custom_rag": True
             }
         }
 

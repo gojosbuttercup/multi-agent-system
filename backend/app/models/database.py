@@ -45,6 +45,7 @@ class Task(Base):
     # LLM configuration
     llm_provider = Column(String, nullable=False)  # "openai" or "gemini"
     model_name = Column(String, nullable=False)
+    use_custom_rag = Column(Integer, default=0, nullable=False)  # Use Integer for SQLite boolean compatibility (0=False, 1=True)
     
     # Results from agents
     research_output = Column(JSON, nullable=True)

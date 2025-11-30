@@ -50,6 +50,7 @@ async def create_task(
             status=TaskStatus.PENDING,
             llm_provider=request.llm_provider.value,
             model_name=request.model_name or "",
+            use_custom_rag=1 if request.use_custom_rag else 0,  # Convert bool to int for database
         )
         
         db.add(task)
@@ -65,6 +66,7 @@ async def create_task(
                 "description": request.description,
                 "task_type": request.task_type.value,
                 "user_id": user_id,
+                "use_custom_rag": request.use_custom_rag,
             },
             llm_provider=request.llm_provider.value,
             model_name=request.model_name,
@@ -173,13 +175,19 @@ async def modify_task(
     task.status = TaskStatus.REVIEWING
     db.commit()
     
+    # Use LLM settings from request if provided, otherwise use task's original settings
+    llm_provider = request.llm_provider or task.llm_provider
+    model_name = request.model_name or task.model_name
+    use_custom_rag = request.use_custom_rag if request.use_custom_rag is not None else getattr(task, 'use_custom_rag', False)
+    
     # Start modification in background
     background_tasks.add_task(
         modify_task_with_agents,
         task_id=task_id,
         modification_request=request.modification_request,
-        llm_provider=task.llm_provider,
-        model_name=task.model_name,
+        llm_provider=llm_provider,
+        model_name=model_name,
+        use_custom_rag=use_custom_rag,
     )
     
     db.refresh(task)
@@ -213,10 +221,14 @@ async def process_task_with_agents(
         task.status = TaskStatus.PROCESSING
         db.commit()
         
+        # Get use_custom_rag from task_input
+        use_custom_rag = task_input.get("use_custom_rag", False)
+        
         # Create orchestrator and execute workflow
         orchestrator = AgentOrchestrator(
             llm_provider=llm_provider,
             model_name=model_name,
+            use_custom_rag=use_custom_rag,
         )
         
         result = await orchestrator.execute_full_workflow(task_input)
@@ -248,6 +260,7 @@ async def modify_task_with_agents(
     modification_request: str,
     llm_provider: str,
     model_name: str = None,
+    use_custom_rag: bool = False,
 ):
     """
     Background task to modify task with agents.
@@ -257,6 +270,7 @@ async def modify_task_with_agents(
         modification_request: User's modification request
         llm_provider: LLM provider
         model_name: Model name
+        use_custom_rag: Force use of custom RAG data only
     """
     from app.db import SessionLocal
     
@@ -270,6 +284,7 @@ async def modify_task_with_agents(
         orchestrator = AgentOrchestrator(
             llm_provider=llm_provider,
             model_name=model_name,
+            use_custom_rag=use_custom_rag,
         )
         
         # Modify plan
@@ -278,6 +293,7 @@ async def modify_task_with_agents(
             "title": task.title,
             "description": task.description,
             "task_type": task.task_type,
+            "user_id": task.user_id,
         }
         
         modified_output = await orchestrator.modify_plan(
@@ -286,9 +302,9 @@ async def modify_task_with_agents(
             task_context=task_context,
         )
         
-        # Update task
+        # Update task - the modified output should go to review_output since that's what's displayed
         task.final_output = modified_output
-        task.plan_output = modified_output.get("plan")
+        task.review_output = modified_output.get("plan")  # Update review_output instead of plan_output
         task.status = TaskStatus.COMPLETED
         task.updated_at = datetime.utcnow()
         

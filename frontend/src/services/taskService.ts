@@ -9,6 +9,7 @@ export interface Task {
   status: string;
   llm_provider: string;
   model_name: string;
+  use_custom_rag?: boolean;
   research_output?: any;
   plan_output?: any;
   review_output?: any;
@@ -24,10 +25,14 @@ export interface CreateTaskRequest {
   task_type: string;
   llm_provider: string;
   model_name?: string;
+  use_custom_rag?: boolean;
 }
 
 export interface ModifyTaskRequest {
   modification_request: string;
+  llm_provider?: string;
+  model_name?: string;
+  use_custom_rag?: boolean;
 }
 
 export const taskService = {

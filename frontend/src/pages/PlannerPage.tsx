@@ -1,4 +1,3 @@
-import axios from 'axios';
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
@@ -24,8 +23,9 @@ const PlannerPage: React.FC = () => {
     description: '',
     task_type: 'custom',
     llm_provider: 'gemini',
-    model_name: '',
+    model_name: 'gemini-2.5-pro',
   });
+  const [useCustomRag, setUseCustomRag] = useState(false);
 
   useEffect(() => {
     loadTasks();
@@ -34,25 +34,17 @@ const PlannerPage: React.FC = () => {
 
   const loadAvailableModels = async () => {
     setLoadingModels(true);
-    try {
-      const response = await axios.get('/api/v1/llm/models/available');
-      setAvailableModels(response.data);
-    } catch (error) {
-      console.error('Failed to load models:', error);
-      // Set fallback models
-      setAvailableModels({
-        openai: [
-          { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'openai', description: 'Fast and affordable' },
-          { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', description: 'Most capable' },
-        ],
-        gemini: [
-          { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'gemini', description: 'Fast and efficient' },
-          { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'gemini', description: 'Most capable' },
-        ],
-      });
-    } finally {
-      setLoadingModels(false);
-    }
+    setAvailableModels({
+      openai: [
+        { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'openai', description: 'Fast and affordable' },
+        { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', description: 'Most capable' },
+      ],
+      gemini: [
+        { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', provider: 'gemini', description: 'Fast and efficient' },
+        { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', provider: 'gemini', description: 'Most capable' },
+      ],
+    });
+    setLoadingModels(false);
   };
 
   const loadTasks = async () => {
@@ -69,7 +61,10 @@ const PlannerPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const task = await taskService.createTask(formData);
+      const task = await taskService.createTask({
+        ...formData,
+        use_custom_rag: useCustomRag,
+      });
       toast.success('Task created! Agents are working on your plan...');
       setShowForm(false);
       setFormData({
@@ -242,6 +237,22 @@ const PlannerPage: React.FC = () => {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* Use Custom RAG Data */}
+            <div className="border-t pt-6">
+              <label className="flex items-center space-x-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={useCustomRag}
+                  onChange={(e) => setUseCustomRag(e.target.checked)}
+                  className="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                />
+                <div>
+                  <div className="font-medium text-gray-900">📚 Use My Custom Knowledge Base</div>
+                  <div className="text-xs text-gray-500">Force the AI to use only your uploaded documents for research</div>
+                </div>
+              </label>
             </div>
 
             <div className="flex justify-end space-x-3 pt-4">
