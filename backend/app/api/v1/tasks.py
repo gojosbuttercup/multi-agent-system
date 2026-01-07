@@ -56,7 +56,7 @@ async def create_task(
         db.add(task)
         db.commit()
         db.refresh(task)
-        
+            
         # Start agent processing in background
         background_tasks.add_task(
             process_task_with_agents,
